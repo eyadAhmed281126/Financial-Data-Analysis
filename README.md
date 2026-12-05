@@ -4,7 +4,7 @@ Convex Optimization course project (idea 2: Financial Data Analysis).
 
 We choose the weights of a portfolio of five stocks (AAPL, AMZN, GOOG, IBM, MSFT) that minimize the risk (variance wᵀΣw) while keeping the expected monthly return at or above 2%, subject to Σwᵢ = 1 and w ≥ 0. We check the convexity of the model and of the data, make the model non-convex with the constraint w_AAPL · w_IBM ≤ 0.02, restore convexity with linear caps, and compare the three cases.
 
-## Team and contributions
+## Project Structure and Contributions
 
 | Part | Content |
 |------|---------|
