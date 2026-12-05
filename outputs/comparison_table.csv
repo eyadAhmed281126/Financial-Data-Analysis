@@ -1,0 +1,4 @@
+Case,Solver / status,is_dcp,Variance,Risk (std %),Return (%),w_AAPL*w_IBM,AAPL (%),AMZN (%),GOOG (%),IBM (%),MSFT (%)
+1. Original (convex),CVXPY / optimal,True,0.0039901,6.3167392,2.0,0.0976564,19.8437857,2.4829524,14.7016126,49.212565,13.7590842
+2. Non-convex,SciPy SLSQP (multi-start),False,0.0044684,6.6845976,2.0,0.02,4.8152765,10.5433726,32.3374838,41.5344793,10.7693879
+3. Restored (convex restriction),CVXPY / optimal,True,0.0044684,6.6845976,2.0,0.02,4.8152764,10.5433721,32.3374842,41.5344799,10.7693874
