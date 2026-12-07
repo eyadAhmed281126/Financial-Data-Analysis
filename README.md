@@ -1,71 +1,113 @@
-# Financial Data Analysis: Portfolio Optimization with CVXPY
+<div align="center">
 
-Convex Optimization course project (idea 2: Financial Data Analysis).
+<h1>Financial Data Analysis</h1>
+<h3>Portfolio Optimization with CVXPY</h3>
 
-We choose the weights of a portfolio of five stocks (AAPL, AMZN, GOOG, IBM, MSFT) that minimize the risk (variance wᵀΣw) while keeping the expected monthly return at or above 2%, subject to Σwᵢ = 1 and w ≥ 0. We check the convexity of the model and of the data, make the model non-convex with the constraint w_AAPL · w_IBM ≤ 0.02, restore convexity with linear caps, and compare the three cases.
+<p><strong>Convex Optimization course project · Idea 2</strong></p>
+<p>Five stocks. A 2% monthly return target. Three optimization models.</p>
 
-## Project Structure and Contributions
+<p>
+  <a href="./Financial_Data_Analysis_Final.ipynb"><strong>Open the notebook</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#results">Results</a>
+  &nbsp;·&nbsp;
+  <a href="#charts">Charts</a>
+  &nbsp;·&nbsp;
+  <a href="#run-locally">Run locally</a>
+</p>
 
-| Part | Content |
-|------|---------|
-| 1. Data Collection & Financial EDA | Cleaning of `stocks.csv`, monthly returns, expected returns μ, covariance and correlation matrices, EDA plots | 
-| 2. Financial Model & CVXPY | Minimum-variance portfolio model in CVXPY, optimal weights, risk-return plot | 
-| 3. Mathematical Convexity Analysis | Convexity check with DCP rules and the second derivative (Hessian), handwritten proof | 
-| 4. Dataset Convexity & Convex Hull | Counter-example showing the data is not convex, 5-D and pairwise convex hulls | 
-| 5. Non-Convex Modification | Product constraint w_AAPL · w_IBM ≤ 0.02, DCP check and Hessian of the new term | 
-| 6. Restore Convexity & Final Comparison | Solving the non-convex model, restoring convexity, comparison of the three cases | 
+</div>
+
+## Results
+
+At a **2% expected monthly return**, the original portfolio has **6.317% monthly volatility**. Adding a cap on the product of the AAPL and IBM weights raises volatility to **6.685%**. Linear caps recover a convex model and match the non-convex solution’s reported risk at this target.
+
+| Model | Objective | Feasible set | CVXPY DCP | Monthly volatility |
+|:--|:--|:--|:--:|--:|
+| **01 · Original** | Convex | Convex | ✓ | **6.317%** |
+| **02 · Product constraint** | Convex | Non-convex | ✗ | **6.685%** |
+| **03 · Linear caps** | Convex | Convex | ✓ | **6.685%** |
+
+The original portfolio has an AAPL–IBM weight product of **0.0977**, above the new cap of **0.02**. The non-convex solution hits that cap. The restored model uses a convex subset of the non-convex feasible region, so the match at 2% does not guarantee a match at higher targets. [Download the full comparison table](./outputs/comparison_table.csv).
+
+## Charts
+
+<p align="center">
+  <a href="./outputs/fig3_frontier_comparison.png"><img src="./outputs/fig3_frontier_comparison.png" alt="Portfolio risk versus expected return across the original, non-convex, and restored models" width="760"></a>
+</p>
+
+| **Feasible regions** | **Portfolio weights** |
+|:--:|:--:|
+| <a href="./outputs/fig2_feasible_region.png"><img src="./outputs/fig2_feasible_region.png" alt="Projected feasible regions in the AAPL and IBM weight plane" width="375"></a> | <a href="./outputs/fig4_weights.png"><img src="./outputs/fig4_weights.png" alt="Optimal weights for each stock across the three models" width="375"></a> |
+| See how the product constraint and linear caps change the feasible region. | Compare allocations under the same 2% target. |
+
+[Convex hull example](./outputs/fig1_aapl_msft_hull.png) · [All pairwise convex hulls](./outputs/fig2_all_pairs_hulls.png) · [Linear cap scan](./outputs/fig1_t_scan.png)
+
+## Optimization model
+
+The decision vector $w$ holds the portfolio weights. The sample mean of monthly returns gives $\mu$, and the sample covariance matrix gives $\Sigma$. The original model minimizes monthly portfolio variance.
+
+$$
+\min_{w}\; w^\top \Sigma w
+\qquad
+\text{subject to}\quad
+\mathbf{1}^\top w = 1,\quad
+w \ge 0,\quad
+\mu^\top w \ge 0.02.
+$$
+
+| Stage | What changes |
+|:--|:--|
+| **Original** | CVXPY solves the long-only minimum-variance problem with a 2% return floor. |
+| **Non-convex** | Add $w_{\mathrm{AAPL}}w_{\mathrm{IBM}}\le 0.02$. The feasible set becomes non-convex. The notebook uses multi-start SciPy SLSQP. |
+| **Restored** | Apply the linear caps $w_{\mathrm{AAPL}}\le 0.02/t$ and $w_{\mathrm{IBM}}\le t$ for a selected $t>0$. CVXPY can solve the resulting convex restriction. |
 
 ## Dataset
 
 | | |
-|---|---|
-| File | `Data Collection & Financial EDA/stocks.csv` |
-| Source | *(https://vega.github.io/vega-datasets/datasets/stocks/?utm_source=chatgpt.com)* |
-| Columns | `symbol`, `date` (format `Jan 1 2000`), `price` |
-| Rows | 560 monthly prices |
-| Stocks | AAPL, AMZN, GOOG, IBM, MSFT |
-| Period | Jan 2000 – Mar 2010 (GOOG starts in Aug 2004) |
-| Used | the 68 months in which all five stocks exist (Aug 2004 – Mar 2010), which give 67 monthly returns |
+|:--|:--|
+| **Input** | [stocks.csv](./Data%20Collection%20%26%20Financial%20EDA/stocks.csv) from [Vega Datasets](https://github.com/vega/vega-datasets) |
+| **Stocks** | AAPL, AMZN, GOOG, IBM, MSFT |
+| **Columns** | `symbol`, `date` (e.g. `Jan 1 2000`), `price` |
+| **Raw data** | 560 monthly prices, Jan 2000–Mar 2010. GOOG starts in Aug 2004. |
+| **Modeling sample** | 68 months of overlapping prices, Aug 2004–Mar 2010, yielding 67 monthly returns |
 
-From the returns we compute the expected returns μ and the covariance matrix Σ that feed the optimization model.
+## Project walkthrough
 
-## Repository structure
+The [combined notebook](./Financial_Data_Analysis_Final.ipynb) runs the full analysis in order. The linked folders contain the individual project parts.
 
-| Path | Content |
-|---|---|
-| `Financial_Data_Analysis_Final.ipynb` | **The whole project in one notebook (run this one)** |
-| `requirements.txt` | Python libraries |
-| `Data Collection & Financial EDA/` | Raw data (`stocks.csv`) and the data-collection notebook |
-| `Financial Model & CVXPY/` | The original convex model |
-| `Mathematical Convexity Analysis/` | Convexity check and the handwritten proof (`Convex prove.pdf`) |
-| `Convexity&Convex hull/` | Convexity of the dataset |
-| `Non-Convex Modification/` | The non-convex constraint |
-| `Restore Convexity & Final Comparison/` | Restoring convexity and the final comparison |
-| `outputs/` | Tables and figures generated by the final notebook |
+| Part | What it covers |
+|:--|:--|
+| **01 · [Data Collection & Financial EDA](./Data%20Collection%20%26%20Financial%20EDA/)** | Clean prices, calculate returns, estimate covariance and correlation, and visualize the stocks. |
+| **02 · [Financial Model & CVXPY](./Financial%20Model%20%26%20CVXPY/)** | Formulate and solve the original model, then inspect its weights and risk–return profile. |
+| **03 · [Mathematical Convexity Analysis](./Mathematical%20Convexity%20Analysis/)** | Verify DCP and analyze the Hessian. The combined notebook includes an eigenvalue plot, a 3D objective surface, and a covariance heatmap. [Handwritten proof](./Mathematical%20Convexity%20Analysis/Convex%20prove.pdf). |
+| **04 · [Dataset Convexity & Convex Hull](./Convexity%26Convex%20hull/)** | Use a midpoint counterexample to show the observed return vectors form a non-convex set, then compute the 5D and pairwise convex hulls. |
+| **05 · [Non-Convex Modification](./Non_Convex%20Modification/)** | Test the product constraint using DCP and its Hessian. The combined notebook compares the two feasible regions and their risk–return curves. |
+| **06 · [Restore Convexity & Final Comparison](./Restore%20Convexity%20%26%20Final%20Comparison/)** | Fit and verify the linear caps, then compare risk, return, and allocations across all three models. |
 
-## How to run
+## Run locally
 
-```
-pip install -r requirements.txt
-```
+1. Open a terminal in the repository root and install the Python dependencies. The notebook was developed with **Python 3.13**.
 
-Open `Financial_Data_Analysis_Final.ipynb` **from the repository root** (the folder that contains `Data Collection & Financial EDA`) and choose *Run All*. The sections depend on each other and run in order. The notebook was developed with Python 3.13.
+   ```bash
+   python -m pip install -r requirements.txt
+   ```
 
-## Outputs
+2. Open [Financial_Data_Analysis_Final.ipynb](./Financial_Data_Analysis_Final.ipynb) from the repository root in Jupyter or VS Code and select **Run All**. Keep the notebook in the same directory as the `Data Collection & Financial EDA/` folder so it can find the input.
 
-Everything the notebook generates is saved in `outputs/`:
+## Output files
 
-* Data: `cleaned_stock_prices.csv`, `monthly_returns.csv`, `expected_returns.csv`, `covariance_matrix.csv`, `correlation_matrix.csv`, `financial_summary.csv`
-* Model: `optimal_portfolio_weights.csv`, `portfolio_performance.csv`
-* Convex hull: `pairwise_hulls.csv`, `hull_vertices_5d.csv`, `fig1_aapl_msft_hull.png`, `fig2_all_pairs_hulls.png`
-* Restoring convexity: `fig1_t_scan.png`, `fig2_feasible_region.png`, `fig3_frontier_comparison.png`, `fig4_weights.png`, `comparison_table.csv`
+The combined notebook shows figures and tables inline and writes the following files to [`outputs/`](./outputs/).
 
-## Main results (2% monthly target return)
+<details>
+<summary>CSV tables and PNG figures</summary>
 
-| Stage | Objective | Feasible set | CVXPY `is_dcp` | Risk (monthly std) |
-|---|---|---|---|---|
-| 1. Original | convex | convex | True | 6.317% |
-| 2. Non-convex (product constraint) | convex | not convex | False | 6.685% |
-| 3. Restored (linear caps) | convex | convex | True | 6.685% |
+| Group | Files |
+|:--|:--|
+| **Data and EDA** | `cleaned_stock_prices.csv`, `monthly_returns.csv`, `expected_returns.csv`, `covariance_matrix.csv`, `correlation_matrix.csv`, `financial_summary.csv` |
+| **Original model** | `optimal_portfolio_weights.csv`, `portfolio_performance.csv` |
+| **Convex hulls** | `pairwise_hulls.csv`, `hull_vertices_5d.csv`, `fig1_aapl_msft_hull.png`, `fig2_all_pairs_hulls.png` |
+| **Non-convex modification** | `m5_fig1_feasible_region.png`, `m5_fig2_risk_return.png` |
+| **Restoration and comparison** | `fig1_t_scan.png`, `fig2_feasible_region.png`, `fig3_frontier_comparison.png`, `fig4_weights.png`, `comparison_table.csv` |
 
-The product constraint is active: the original optimum does not satisfy it, so risk rises. The restored model is a convex restriction of the non-convex one. It reaches the same optimum at the 2% target, but its feasible region is smaller for higher target returns.
+</details>
